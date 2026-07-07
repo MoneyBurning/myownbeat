@@ -288,33 +288,50 @@
 </nav>
 
 <!-- ═══════════════ HERO ═══════════════ -->
-<section id="hero-section" style="position:relative;width:100%;height:100vh;overflow:hidden;background:linear-gradient(135deg,#F0F4FF 0%,#EEF2FF 40%,#F5F0FF 70%,#FFF0F8 100%);">
-  <!-- 그리드 오버레이 -->
-  <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(43,92,230,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(43,92,230,0.04) 1px,transparent 1px);background-size:48px 48px;z-index:1;"></div>  <!-- Three.js canvas -->
-  <canvas id="hero-canvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+<section id="hero-section" style="position:relative;width:100%;height:100vh;overflow:hidden;background:#05061A;">
+  <!-- 별빛 배경 -->
+  <canvas id="star-canvas" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;"></canvas>
+  <!-- Three.js canvas (앰프+악기 배경) -->
+  <canvas id="hero-canvas" style="position:absolute;inset:0;width:100%;height:100%;z-index:2;opacity:0.85;"></canvas>
+  <!-- 그라디언트 오버레이 (가독성) -->
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(5,6,26,0.55) 0%,rgba(5,6,26,0.15) 60%,transparent 100%);z-index:3;"></div>
 
   <!-- Hero text overlay -->
-  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:10;">
-    <div style="font-family:'Space Mono',monospace;font-size:clamp(3rem,8vw,7rem);font-weight:700;letter-spacing:-0.04em;line-height:1;text-align:center;color:#1A1A1A;">
-      <span style="color:#2B5CE6;">MYOWN</span>BEAT
+  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:20;gap:0;">
+
+    <!-- 상단 배지 -->
+    <div style="font-family:'Space Mono',monospace;font-size:.68rem;font-weight:700;letter-spacing:.18em;color:#6ec6ff;background:rgba(43,92,230,.18);border:1px solid rgba(110,198,255,.3);padding:5px 18px;border-radius:999px;margin-bottom:24px;">
+      AI · MUSIC · STUDIO
     </div>
-    <div style="font-family:'Space Grotesk',sans-serif;font-size:clamp(1rem,2.5vw,1.4rem);color:#6B6860;margin-top:18px;text-align:center;max-width:520px;line-height:1.5;">
-      Type how you feel.<br/>AI turns it into music.
+
+    <!-- 메인 타이틀 -->
+    <div style="font-family:'Space Mono',monospace;font-size:clamp(3.5rem,9vw,8rem);font-weight:700;letter-spacing:-0.04em;line-height:1;text-align:center;text-shadow:0 0 60px rgba(43,92,230,.5),0 2px 4px rgba(0,0,0,.4);">
+      <span style="color:#6ec6ff;">MYOWN</span><span style="color:#ffffff;">BEAT</span>
     </div>
-    <div style="margin-top:36px;display:flex;gap:12px;pointer-events:all;">
-      <button onclick="enterStudio()" style="padding:14px 36px;border-radius:999px;background:#2B5CE6;color:#fff;font-family:'Space Grotesk',sans-serif;font-size:1rem;font-weight:700;border:none;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 24px rgba(43,92,230,.35);"
-        onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 32px rgba(43,92,230,.45)'"
-        onmouseout="this.style.transform='';this.style.boxShadow='0 4px 24px rgba(43,92,230,.35)'">
-        START CREATING
+
+    <!-- 슬로건 -->
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:clamp(1.1rem,2.8vw,1.6rem);color:rgba(255,255,255,0.82);margin-top:20px;text-align:center;max-width:560px;line-height:1.6;font-weight:500;text-shadow:0 1px 12px rgba(0,0,0,.6);">
+      Type how you feel.<br/>
+      <span style="color:#6ec6ff;font-weight:600;">AI turns it into music.</span>
+    </div>
+
+    <!-- 버튼 -->
+    <div style="margin-top:40px;display:flex;gap:14px;pointer-events:all;">
+      <button onclick="enterStudio()" style="padding:15px 42px;border-radius:999px;background:linear-gradient(135deg,#2B5CE6,#6ec6ff);color:#fff;font-family:'Space Grotesk',sans-serif;font-size:1.05rem;font-weight:700;border:none;cursor:pointer;transition:all .2s;box-shadow:0 4px 32px rgba(43,92,230,.5),0 0 0 0 rgba(110,198,255,.4);"
+        onmouseover="this.style.transform='translateY(-3px) scale(1.04)';this.style.boxShadow='0 8px 40px rgba(43,92,230,.7),0 0 0 6px rgba(110,198,255,.15)'"
+        onmouseout="this.style.transform='';this.style.boxShadow='0 4px 32px rgba(43,92,230,.5)'">
+        ▶ START CREATING
       </button>
     </div>
-    <div style="margin-top:28px;font-family:'Space Mono',monospace;font-size:.72rem;color:#B8B4AC;letter-spacing:.1em;">
-      SCROLL DOWN · FREE · ANY LANGUAGE
+
+    <!-- 하단 태그 -->
+    <div style="margin-top:32px;font-family:'Space Mono',monospace;font-size:.68rem;color:rgba(255,255,255,0.3);letter-spacing:.14em;">
+      FREE · ANY LANGUAGE · NO SIGNUP
     </div>
   </div>
 
   <!-- wave visualizer bar at bottom -->
-  <canvas id="wave-canvas" style="position:absolute;bottom:0;left:0;width:100%;height:120px;z-index:5;"></canvas>
+  <canvas id="wave-canvas" style="position:absolute;bottom:0;left:0;width:100%;height:130px;z-index:6;"></canvas>
 </section>
 
 <main id="studio-main" style="display:none;flex:1;">
@@ -992,15 +1009,15 @@ function showToast(msg, dur=2500) {
   camera.position.set(0, 0, 14);
 
   // Lights
-  const ambLight = new THREE.AmbientLight(0xffffff, 0.6);
+  const ambLight = new THREE.AmbientLight(0x223366, 0.8);
   scene.add(ambLight);
-  const dirLight = new THREE.DirectionalLight(0x2B5CE6, 1.2);
+  const dirLight = new THREE.DirectionalLight(0x6ec6ff, 2.0);
   dirLight.position.set(5, 8, 5);
   scene.add(dirLight);
-  const pinkLight = new THREE.PointLight(0xff6ec7, 0.8, 30);
+  const pinkLight = new THREE.PointLight(0xff6ec7, 1.2, 30);
   pinkLight.position.set(-6, -4, 4);
   scene.add(pinkLight);
-  const goldLight = new THREE.PointLight(0xffd966, 0.6, 20);
+  const goldLight = new THREE.PointLight(0x6ec6ff, 1.0, 20);
   goldLight.position.set(6, 4, 2);
   scene.add(goldLight);
 
@@ -1339,14 +1356,13 @@ function showToast(msg, dur=2500) {
     wx.clearRect(0,0,W,H);
 
     const waves=[
-      {amp:28,freq:0.012,speed:1.2,color:'rgba(43,92,230,0.18)',offset:0},
-      {amp:20,freq:0.018,speed:0.9,color:'rgba(43,92,230,0.12)',offset:1.2},
-      {amp:35,freq:0.008,speed:0.6,color:'rgba(43,92,230,0.08)',offset:2.5},
+      {amp:32,freq:0.012,speed:1.2,color:'rgba(43,92,230,0.5)',offset:0},
+      {amp:22,freq:0.018,speed:0.9,color:'rgba(110,198,255,0.3)',offset:1.2},
+      {amp:40,freq:0.008,speed:0.6,color:'rgba(43,92,230,0.2)',offset:2.5},
     ];
 
     waves.forEach(w=>{
       wx.beginPath();
-      wx.moveTo(0,H);
       for(let x=0;x<=W;x+=2){
         const y = H/2 + Math.sin(x*w.freq + wt*w.speed + w.offset)*w.amp
                        + Math.sin(x*w.freq*1.7 + wt*w.speed*1.3)*w.amp*0.4;
@@ -1357,6 +1373,32 @@ function showToast(msg, dur=2500) {
     });
   }
   drawWave();
+
+  /* ── STAR CANVAS ── */
+  const sc2 = document.getElementById('star-canvas');
+  if(sc2){
+    const sx = sc2.getContext('2d');
+    sc2.width = window.innerWidth; sc2.height = window.innerHeight;
+    const stars = Array.from({length:180},()=>({
+      x:Math.random()*sc2.width, y:Math.random()*sc2.height,
+      r:Math.random()*1.5+0.3, a:Math.random(), speed:Math.random()*0.008+0.002
+    }));
+    let st=0;
+    function drawStars(){
+      if(!document.getElementById('hero-section')) return;
+      requestAnimationFrame(drawStars);
+      st+=0.016;
+      sx.clearRect(0,0,sc2.width,sc2.height);
+      stars.forEach(s=>{
+        const alpha = 0.3 + Math.sin(st*s.speed*60+s.a)*0.5;
+        sx.beginPath();
+        sx.arc(s.x,s.y,s.r,0,Math.PI*2);
+        sx.fillStyle=`rgba(200,220,255,${Math.max(0,alpha)})`;
+        sx.fill();
+      });
+    }
+    drawStars();
+  }
 })();
 
 /* ══════════════════════════════════════
