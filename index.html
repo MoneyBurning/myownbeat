@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="color-scheme" content="light only"/>
+<title>MYOWNBEAT — AI DJ & Music Studio</title>
+<meta name="description" content="Generate music with AI. Pick genre, mood & instruments → get Strudel live-coding patterns instantly. Free."/>
+<meta property="og:title" content="MYOWNBEAT — AI DJ & Music Studio"/>
+<meta property="og:description" content="Generate music with AI. Pick genre, mood & instruments → get Strudel live-coding patterns instantly."/>
+<meta property="og:type" content="website"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --border: #E2DED6;
+    --accent: #2B5CE6;
+    --accent-hover: #1E45C2;
+    --accent-soft: #EEF2FF;
+    --text: #1A1A1A;
+    --text-muted: #6B6860;
+    --success: #0F9B6E;
+    --success-soft: #ECFDF5;
+    --red: #E63946;
+    --red-soft: #FFF1F2;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  html { color-scheme: light only; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(247,245,240,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px; height: 58px;
+  }
+  .logo {
+    font-family: var(--mono); font-size: 1.15rem; font-weight: 700;
+    letter-spacing: -0.03em; color: var(--text); text-decoration: none;
+  }
+  .logo span { color: var(--accent); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    font-family: var(--sans); font-size: 0.82rem; font-weight: 600;
+    padding: 6px 16px; border-radius: 999px; border: 1.5px solid transparent;
+    cursor: pointer; transition: all .18s; background: transparent; color: var(--text-muted);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .nav-tab.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .nav-tab:not(.active):hover { border-color: var(--border); color: var(--text); }
+
+  /* ── LAYOUT ── */
+  main { flex: 1; display: flex; gap: 0; }
+  .panel-left {
+    width: 420px; min-width: 320px; max-width: 480px;
+    border-right: 1px solid var(--border);
+    padding: 28px 28px 40px;
+    overflow-y: auto; display: flex; flex-direction: column; gap: 22px;
+  }
+  .panel-right {
+    flex: 1; padding: 28px;
+    display: flex; flex-direction: column; gap: 16px;
+    min-width: 0;
+  }
+
+  /* ── TAB CONTENT ── */
+  .tab-content { display: none; }
+  .tab-content.active { display: contents; }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;
+  }
+
+  /* ── TEXTAREA ── */
+  .prompt-wrap { display: flex; flex-direction: column; gap: 6px; }
+  textarea {
+    width: 100%; min-height: 90px; padding: 12px 14px;
+    font-family: var(--sans); font-size: 0.9rem; line-height: 1.55;
+    border: 1.5px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); color: var(--text);
+    resize: vertical; transition: border-color .15s; outline: none;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: #B8B4AC; }
+
+  /* ── CHIPS ── */
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    padding: 5px 13px; border-radius: 999px;
+    border: 1.5px solid var(--border);
+    font-size: 0.78rem; font-weight: 500; cursor: pointer;
+    transition: all .15s; background: var(--surface); color: var(--text);
+    user-select: none;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chip.active-mood { background: var(--text); color: #fff; border-color: var(--text); }
+  .chip.active-instr { background: var(--success); color: #fff; border-color: var(--success); }
+
+  /* ── BPM SLIDER ── */
+  .bpm-row { display: flex; align-items: center; justify-content: space-between; }
+  .bpm-val { font-family: var(--mono); font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+  input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 4px;
+    border-radius: 2px; background: var(--border); margin-top: 10px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(43,92,230,.15);
+  }
+
+  /* ── COMPLEXITY ── */
+  .complexity-row { display: flex; gap: 8px; }
+  .complexity-btn {
+    flex: 1; padding: 8px 4px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border); font-size: 0.75rem; font-weight: 600;
+    cursor: pointer; background: var(--surface); color: var(--text-muted);
+    transition: all .15s; text-align: center;
+  }
+  .complexity-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  /* ── GENERATE BTN ── */
+  .btn-gen {
+    width: 100%; padding: 14px; border-radius: var(--radius);
+    background: var(--accent); color: #fff;
+    font-family: var(--sans); font-size: 0.92rem; font-weight: 700;
+    border: none; cursor: pointer; transition: background .15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-gen:hover { background: var(--accent-hover); }
+  .btn-gen:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── RIGHT PANEL ── */
+  .code-header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+  }
+  .code-title-row { display: flex; align-items: center; gap: 10px; }
+  .code-label {
+    font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase;
+  }
+  .line-count {
+    font-family: var(--mono); font-size: 0.7rem;
+    background: var(--accent-soft); color: var(--accent);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .code-actions { display: flex; gap: 6px; }
+  .btn-sm {
+    padding: 6px 14px; border-radius: var(--radius-sm);
+    font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    border: 1.5px solid var(--border); background: var(--surface);
+    color: var(--text); transition: all .15s;
+  }
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm.primary {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+  .btn-sm.primary:hover { background: var(--accent-hover); }
+
+  /* ── CODE BOX ── */
+  .code-box {
+    flex: 1; background: #12131A; border-radius: var(--radius);
+    padding: 20px; overflow: auto; position: relative; min-height: 280px;
+  }
+  .code-box pre {
+    font-family: var(--mono); font-size: 0.82rem; line-height: 1.7;
+    color: #E8E6DF; white-space: pre; tab-size: 2;
+  }
+  /* syntax highlight */
+  .tok-fn   { color: #79B8FF; }
+  .tok-str  { color: #9ECBFF; }
+  .tok-num  { color: #F78166; }
+  .tok-cmt  { color: #6A737D; font-style: italic; }
+  .tok-kw   { color: #F97583; }
+  .tok-meth { color: #B392F0; }
+
+  .code-placeholder {
+    font-family: var(--mono); font-size: 0.82rem; color: #4A4D5E;
+    line-height: 1.7; white-space: pre-wrap;
+  }
+
+  /* ── INFO CARDS ── */
+  .info-grid {
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 10px;
+  }
+  .info-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .info-card-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+  .info-card-val { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; color: var(--text); }
+
+  /* ── STRUDEL EMBED ── */
+  .embed-wrap {
+    border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .embed-header {
+    padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .embed-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+  iframe#strudel-frame {
+    width: 100%; height: 320px; border: none; display: block;
+  }
+
+  /* ── RAP FLOW ── */
+  .flow-visual {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    font-family: var(--mono); font-size: 0.85rem; line-height: 2;
+    min-height: 160px;
+  }
+  .beat-strong { color: var(--accent); font-weight: 700; font-size: 1.05em; }
+  .beat-mid    { color: var(--text); }
+  .beat-weak   { color: var(--text-muted); }
+  .beat-bar    { display: inline-block; width: 1px; height: 1em; background: var(--border); margin: 0 6px; vertical-align: middle; }
+
+  .stat-row { display: flex; gap: 10px; }
+  .stat-card {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 16px; text-align: center;
+  }
+  .stat-num { font-family: var(--mono); font-size: 1.4rem; font-weight: 700; color: var(--accent); }
+  .stat-lbl { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-top: 2px; }
+
+  /* ── SPINNER ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.3);
+    border-top-color: #fff; border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--text); color: #fff; padding: 10px 20px;
+    border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+    transition: transform .25s; z-index: 999; pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border); text-align: center;
+    padding: 16px; font-size: 0.72rem; color: var(--text-muted);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 780px) {
+    main { flex-direction: column; }
+    .panel-left { width: 100%; max-width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+    .info-grid { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="logo" href="#"><span>MYOWN</span>BEAT</a>
+  <div style="display:flex;align-items:center;gap:10px">
+    <button class="nav-tab" id="nav-studio-btn" onclick="enterStudio()" style="background:var(--accent);color:#fff;border-color:var(--accent)">ENTER STUDIO ↓</button>
+  </div>
+</nav>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<section id="hero-section" style="position:relative;width:100%;height:100vh;overflow:hidden;background:linear-gradient(135deg,#F0F4FF 0%,#EEF2FF 40%,#F5F0FF 70%,#FFF0F8 100%);">
+  <!-- 그리드 오버레이 -->
+  <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(43,92,230,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(43,92,230,0.04) 1px,transparent 1px);background-size:48px 48px;z-index:1;"></div>  <!-- Three.js canvas -->
+  <canvas id="hero-canvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+
+  <!-- Hero text overlay -->
+  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:10;">
+    <div style="font-family:'Space Mono',monospace;font-size:clamp(3rem,8vw,7rem);font-weight:700;letter-spacing:-0.04em;line-height:1;text-align:center;color:#1A1A1A;">
+      <span style="color:#2B5CE6;">MYOWN</span>BEAT
+    </div>
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:clamp(1rem,2.5vw,1.4rem);color:#6B6860;margin-top:18px;text-align:center;max-width:520px;line-height:1.5;">
+      Type how you feel.<br/>AI turns it into music.
+    </div>
+    <div style="margin-top:36px;display:flex;gap:12px;pointer-events:all;">
+      <button onclick="enterStudio()" style="padding:14px 36px;border-radius:999px;background:#2B5CE6;color:#fff;font-family:'Space Grotesk',sans-serif;font-size:1rem;font-weight:700;border:none;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 24px rgba(43,92,230,.35);"
+        onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 32px rgba(43,92,230,.45)'"
+        onmouseout="this.style.transform='';this.style.boxShadow='0 4px 24px rgba(43,92,230,.35)'">
+        START CREATING
+      </button>
+    </div>
+    <div style="margin-top:28px;font-family:'Space Mono',monospace;font-size:.72rem;color:#B8B4AC;letter-spacing:.1em;">
+      SCROLL DOWN · FREE · ANY LANGUAGE
+    </div>
+  </div>
+
+  <!-- wave visualizer bar at bottom -->
+  <canvas id="wave-canvas" style="position:absolute;bottom:0;left:0;width:100%;height:120px;z-index:5;"></canvas>
+</section>
+
+<main id="studio-main" style="display:none;flex:1;">
+
+<!-- ═══════════════ MUSIC TAB ═══════════════ -->
+<div id="tab-music" class="tab-content active">
+
+  <!-- LEFT PANEL -->
+  <div class="panel-left">
+
+    <div class="prompt-wrap">
+      <div class="section-label">PROMPT</div>
+      <textarea id="music-prompt" placeholder="e.g. feeling frustrated after an argument, late night drive, boss battle BGM…&#10;Any language works. The more detail, the better."></textarea>
+    </div>
+
+    <div>
+      <div class="section-label">GENRE</div>
+      <div class="chips" id="genre-chips">
+        <div class="chip active" data-group="genre">Trap</div>
+        <div class="chip" data-group="genre">Lo-fi</div>
+        <div class="chip" data-group="genre">Ambient</div>
+        <div class="chip" data-group="genre">Boom Bap</div>
+        <div class="chip" data-group="genre">Techno</div>
+        <div class="chip" data-group="genre">House</div>
+        <div class="chip" data-group="genre">Drum & Bass</div>
+        <div class="chip" data-group="genre">Synthwave</div>
+        <div class="chip" data-group="genre">Drill</div>
+        <div class="chip" data-group="genre">Jazz</div>
+        <div class="chip" data-group="genre">Cinematic</div>
+        <div class="chip" data-group="genre">EDM</div>
+        <div class="chip" data-group="genre">K-Pop</div>
+        <div class="chip" data-group="genre">Orchestral</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">MOOD</div>
+      <div class="chips" id="mood-chips">
+        <div class="chip active-mood" data-group="mood">Chill</div>
+        <div class="chip" data-group="mood">Dark</div>
+        <div class="chip" data-group="mood">Epic</div>
+        <div class="chip" data-group="mood">Sad</div>
+        <div class="chip" data-group="mood">Aggressive</div>
+        <div class="chip" data-group="mood">Happy</div>
+        <div class="chip" data-group="mood">Romantic</div>
+        <div class="chip" data-group="mood">Tense</div>
+        <div class="chip" data-group="mood">Dreamy</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">INSTRUMENTS (multi-select)</div>
+      <div class="chips" id="instr-chips">
+        <div class="chip" data-group="instr">Piano</div>
+        <div class="chip" data-group="instr">Violin</div>
+        <div class="chip" data-group="instr">Cello</div>
+        <div class="chip" data-group="instr">Gayageum</div>
+        <div class="chip" data-group="instr">Haegeum</div>
+        <div class="chip" data-group="instr">Guitar</div>
+        <div class="chip" data-group="instr">Bass</div>
+        <div class="chip" data-group="instr">Synth Pad</div>
+        <div class="chip" data-group="instr">Flute</div>
+        <div class="chip" data-group="instr">Trumpet</div>
+        <div class="chip" data-group="instr">Drums</div>
+        <div class="chip" data-group="instr">808</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">COMPLEXITY</div>
+      <div class="complexity-row">
+        <button class="complexity-btn" data-val="simple" onclick="setComplexity(this)">Simple<br/><span style="font-size:.65rem;font-weight:400;color:inherit">5~8 lines</span></button>
+        <button class="complexity-btn active" data-val="standard" onclick="setComplexity(this)">Standard<br/><span style="font-size:.65rem;font-weight:400;color:inherit">12~18 lines</span></button>
+        <button class="complexity-btn" data-val="rich" onclick="setComplexity(this)">Rich<br/><span style="font-size:.65rem;font-weight:400;color:inherit">22~30 lines</span></button>
+        <button class="complexity-btn" data-val="epic" onclick="setComplexity(this)">Epic<br/><span style="font-size:.65rem;font-weight:400;color:inherit">35+ lines</span></button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">
+        BPM &nbsp;<span style="font-family:var(--mono);font-size:.75rem;color:var(--text);" id="bpm-display">120</span>
+      </div>
+      <input type="range" id="bpm-slider" min="60" max="200" value="120"
+        oninput="document.getElementById('bpm-display').textContent=this.value"/>
+    </div>
+
+    <button class="btn-gen" id="btn-music-gen" onclick="generateMusic()">
+      <span id="gen-icon">▶</span>
+      <span id="gen-text">GENERATE STRUDEL CODE</span>
+      <div class="spinner" id="gen-spinner" style="display:none"></div>
+    </button>
+
+  </div><!-- /panel-left -->
+
+  <!-- RIGHT PANEL -->
+  <div class="panel-right">
+
+    <!-- code header -->
+    <div class="code-header">
+      <div class="code-title-row">
+        <span class="code-label">STRUDEL · JS</span>
+        <span class="line-count" id="line-count" style="display:none"></span>
+      </div>
+      <div class="code-actions">
+        <button class="btn-sm" id="btn-copy" onclick="copyCode()" style="display:none">COPY</button>
+        <button class="btn-sm primary" onclick="openStrudel()">↗ STRUDEL.CC 열기</button>
+      </div>
+    </div>
+
+    <!-- code box -->
+    <div class="code-box" id="code-box">
+      <pre class="code-placeholder">// Enter a prompt on the left and hit
+// GENERATE STRUDEL CODE.
+//
+// Combine genre · mood · instruments
+// for more precise results.
+//
+// Copy the code → paste into strudel.cc
+// → hit play. Done.</pre>
+    </div>
+
+    <!-- info grid -->
+    <div class="info-grid" id="info-grid" style="display:none">
+      <div class="info-card">
+        <div class="info-card-label">GENRE</div>
+        <div class="info-card-val" id="info-genre">—</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">MOOD</div>
+        <div class="info-card-val" id="info-mood">—</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">BPM</div>
+        <div class="info-card-val" id="info-bpm">—</div>
+      </div>
+      <div class="info-card" style="grid-column:span 3">
+        <div class="info-card-label">INSTRUMENT LAYERS</div>
+        <div class="info-card-val" id="info-instrs" style="font-size:.85rem">—</div>
+      </div>
+    </div>
+
+    <!-- embed note -->
+    <div class="embed-wrap" id="embed-tip" style="display:none">
+      <div class="embed-header">
+        <span class="embed-label">💡 HOW TO PLAY</span>
+      </div>
+      <div style="padding:14px 16px;font-size:.82rem;color:var(--text-muted);line-height:1.6">
+        1. Hit <strong>COPY</strong> to copy the code<br/>
+        2. Go to <a href="https://strudel.cc" target="_blank" style="color:var(--accent)">strudel.cc</a> → paste → ▶ play<br/>
+        3. Screen record it → instant Reels content!
+      </div>
+    </div>
+
+  </div><!-- /panel-right -->
+
+</div><!-- /tab-music -->
+
+
+<!-- ═══════════════ RAP FLOW TAB ═══════════════ -->
+<div id="tab-rap" class="tab-content">
+
+  <!-- LEFT PANEL -->
+  <div class="panel-left">
+    <div class="prompt-wrap">
+      <div class="section-label">LYRICS</div>
+      <textarea id="rap-lyrics" placeholder="Enter your lyrics or bars here.&#10;Any language works — Korean, English, etc." style="min-height:120px"></textarea>
+    </div>
+
+    <div>
+      <div class="section-label">FLOW STYLE</div>
+      <div class="chips" id="flow-chips">
+        <div class="chip active" data-group="flow">Trap</div>
+        <div class="chip" data-group="flow">Boom Bap</div>
+        <div class="chip" data-group="flow">Drill</div>
+        <div class="chip" data-group="flow">Double Time</div>
+        <div class="chip" data-group="flow">Triplet</div>
+        <div class="chip" data-group="flow">Melodic</div>
+        <div class="chip" data-group="flow">Old School</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">
+        BPM &nbsp;<span style="font-family:var(--mono);font-size:.75rem;color:var(--text);" id="rap-bpm-display">90</span>
+      </div>
+      <input type="range" id="rap-bpm-slider" min="60" max="180" value="90"
+        oninput="document.getElementById('rap-bpm-display').textContent=this.value"/>
+    </div>
+
+    <div>
+      <div class="section-label">DIFFICULTY</div>
+      <div class="complexity-row">
+        <button class="complexity-btn" data-val="easy" onclick="setFlowDiff(this)">Easy</button>
+        <button class="complexity-btn active" data-val="medium" onclick="setFlowDiff(this)">Medium</button>
+        <button class="complexity-btn" data-val="hard" onclick="setFlowDiff(this)">Hard</button>
+        <button class="complexity-btn" data-val="insane" onclick="setFlowDiff(this)">Insane</button>
+      </div>
+    </div>
+
+    <button class="btn-gen" id="btn-rap-gen" onclick="generateRap()">
+      <span id="rap-gen-icon">▶</span>
+      <span id="rap-gen-text">ANALYZE FLOW</span>
+      <div class="spinner" id="rap-gen-spinner" style="display:none"></div>
+    </button>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel-right">
+    <div class="code-header">
+      <span class="code-label">FLOW ANALYSIS</span>
+    </div>
+
+    <div class="stat-row" id="rap-stats" style="display:none">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-syllables">—</div>
+        <div class="stat-lbl">SYLLABLES</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-score">—</div>
+        <div class="stat-lbl">FLOW SCORE</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-density">—</div>
+        <div class="stat-lbl">DENSITY</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-diff">—</div>
+        <div class="stat-lbl">DIFFICULTY</div>
+      </div>
+    </div>
+
+    <div class="flow-visual" id="flow-visual">
+      <span style="color:#B8B4AC;font-family:var(--mono);font-size:.8rem">
+Enter your lyrics and hit ANALYZE FLOW.
+Kick · snare positions and stress patterns will be visualized here.</span>
+    </div>
+
+    <div class="code-box" id="rap-analysis-box" style="display:none;min-height:180px">
+      <pre id="rap-analysis-pre" style="font-family:var(--mono);font-size:.8rem;color:#E8E6DF;line-height:1.7;white-space:pre-wrap"></pre>
+    </div>
+
+  </div>
+
+</div><!-- /tab-rap -->
+
+</main>
+
+<footer>
+  MYOWNBEAT — AI Music Studio · Powered by Claude &nbsp;·&nbsp;
+  <a href="https://strudel.cc" target="_blank">strudel.cc</a> &nbsp;·&nbsp; Free & Open · Any language prompt supported
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ════════════════════════════════════════
+   STATE
+════════════════════════════════════════ */
+const state = {
+  genre: 'Trap', mood: 'Chill',
+  instrs: [],
+  complexity: 'standard',
+  flowStyle: 'Trap', flowDiff: 'medium',
+  code: ''
+};
+
+/* ════════════════════════════════════════
+   TAB SWITCH
+════════════════════════════════════════ */
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  el.classList.add('active');
+}
+
+/* ════════════════════════════════════════
+   CHIPS
+════════════════════════════════════════ */
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const g = chip.dataset.group;
+    if (g === 'instr') {
+      chip.classList.toggle('active-instr');
+      const t = chip.textContent.trim();
+      const idx = state.instrs.indexOf(t);
+      idx === -1 ? state.instrs.push(t) : state.instrs.splice(idx, 1);
+      return;
+    }
+    const cls = g === 'genre' ? 'active' : g === 'mood' ? 'active-mood' : 'active';
+    document.querySelectorAll(`[data-group="${g}"]`).forEach(c => c.classList.remove(cls));
+    chip.classList.add(cls);
+    if (g === 'genre') state.genre = chip.textContent.trim();
+    if (g === 'mood')  state.mood  = chip.textContent.trim();
+    if (g === 'flow')  state.flowStyle = chip.textContent.trim();
+  });
+});
+
+function setComplexity(el) {
+  document.querySelectorAll('.complexity-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  state.complexity = el.dataset.val;
+}
+function setFlowDiff(el) {
+  el.closest('.complexity-row').querySelectorAll('.complexity-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  state.flowDiff = el.dataset.val;
+}
+
+/* ════════════════════════════════════════
+   CLAUDE API CALL
+════════════════════════════════════════ */
+async function callClaude(systemPrompt, userMsg) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userMsg }]
+    })
+  });
+  if (!res.ok) throw new Error('API error');
+  const data = await res.json();
+  return data.content.map(b => b.text || '').join('');
+}
+
+/* ════════════════════════════════════════
+   MUSIC SYSTEM PROMPT
+════════════════════════════════════════ */
+function buildMusicSystemPrompt(complexity) {
+  const lineGuide = {
+    simple: '5~8줄',
+    standard: '12~18줄',
+    rich: '22~30줄',
+    epic: '35줄 이상'
+  }[complexity];
+
+  return `You are an expert Strudel live-coding musician and music producer. Generate ONLY valid Strudel.cc JavaScript code — no explanations, no markdown, no backticks.
+
+Rules:
+- Total lines: ${lineGuide}. More lines = richer sound.
+- Always start with setcps(BPM/60/4)
+- Use stack() to layer multiple patterns
+- Mandatory layers: drums (kick+snare+hihat), bass, melody, at least one instrument from user selection
+- For instruments: piano→s("piano"), violin/cello→note().s("supersaw").room(0.9).cutoff(2000), gayageum/haegeum→note().s("zither").room(0.9).delay(0.3), flute→note().s("flute"), trumpet→note().s("supermandolin").cutoff(3000), guitar→note().s("guitar"), synth pad→note().s("pad"), bass→note().s("sawtooth").cutoff(500)
+- Use .gain(), .room(), .delay(), .cutoff(), .shape(), .vowel() for expression
+- Use note() for melody with real notes (c3,d3,e3 etc.) matching mood
+- Sad mood: minor scale (c3 eb3 g3 bb3). Happy: major. Dark: phrygian. Epic: dramatic intervals
+- Use .slow() .fast() .every() .sometimes() for variation
+- Add automation: .gain(sine.range(0.2,0.8)) for dynamics
+- Comment each layer with // drum, // bass, // melody, etc.
+- Output ONLY the code, starting with setcps(`;
+}
+
+/* ════════════════════════════════════════
+   감정 키워드 파싱 엔진
+════════════════════════════════════════ */
+function parseEmotion(text) {
+  const t = text;
+  const e = {
+    scale: 'major', tempo: 'mid', space: 'mid',
+    energy: 'mid', tension: false, chaos: false,
+    tags: []
+  };
+
+  // 슬픔/우울
+  if (/슬|우울|눈물|외롭|그립|허전|공허|쓸쓸|힘들|지쳐|피곤|지침/.test(t)) {
+    e.scale='minor'; e.space='wet'; e.tempo='slow'; e.tags.push('sad');
+  }
+  // 억울/짜증/분노
+  if (/억울|짜증|화나|열받|빡|미치|답답|싫|짜|화가/.test(t)) {
+    e.tension=true; e.energy='high'; e.scale='minor'; e.tags.push('angry');
+  }
+  // 설렘/기쁨/신남
+  if (/설레|기쁘|신나|행복|좋아|즐|흥분|두근|기대|웃/.test(t)) {
+    e.scale='major'; e.energy='high'; e.space='dry'; e.tags.push('happy');
+  }
+  // 몽환/드림
+  if (/몽환|꿈|취한|흐릿|안개|노을|새벽|밤|별|달/.test(t)) {
+    e.space='wet'; e.tempo='slow'; e.tags.push('dreamy');
+  }
+  // 긴장/공포/불안
+  if (/무서|공포|불안|긴장|두렵|떨|조마|으스/.test(t)) {
+    e.tension=true; e.chaos=true; e.scale='phrygian'; e.tags.push('tense');
+  }
+  // 드라이브/자유
+  if (/드라이브|달리|자유|바람|질주|도망|나가/.test(t)) {
+    e.energy='high'; e.tempo='fast'; e.tags.push('free');
+  }
+  // 비/날씨/감성
+  if (/비|눈|흐린|구름|창문|카페|커피|혼자/.test(t)) {
+    e.space='wet'; e.tempo='slow'; e.tags.push('lofi');
+  }
+  // 영어도 체크
+  if (/sad|depress|lonely|miss/.test(t)) { e.scale='minor'; e.tags.push('sad'); }
+  if (/angry|mad|frustrat/.test(t))       { e.tension=true; e.tags.push('angry'); }
+  if (/happy|joy|excit/.test(t))          { e.scale='major'; e.tags.push('happy'); }
+
+  return e;
+}
+
+/* ════════════════════════════════════════
+   감정 → 음악 파라미터 변환
+════════════════════════════════════════ */
+function fallbackMusic(genre, mood, bpm, instrs, complexity, prompt='') {
+  // 감정 파싱
+  const em = parseEmotion(prompt + ' ' + mood);
+
+  // 스케일 결정
+  const scales = {
+    minor:    { bass:'"c3 eb3 g3 bb3"', mel:'"<c4 eb4 g4 bb4>/2"', hi:'"<c5 eb5 g5>/3"' },
+    major:    { bass:'"c3 e3 g3 b3"',   mel:'"<c4 e4 g4 b4>/2"',   hi:'"<e5 g5 b5>/3"' },
+    phrygian: { bass:'"c3 db3 g3 bb3"', mel:'"<c4 db4 ab4 bb4>/2"',hi:'"<c5 db5 ab5>/3"' }
+  };
+  const sc = scales[em.scale] || scales.major;
+
+  const cps = (bpm/60/4).toFixed(3);
+
+  // 드럼 패턴
+  const drumPatterns = {
+    Trap:      { bd:'"bd ~ ~ ~ bd ~ ~ ~"', sd:'"~ ~ ~ sd ~ ~ ~ sd"', hh:`"hh*16"` },
+    Drill:     { bd:'"bd ~ bd ~ ~ bd ~ ~"', sd:'"~ ~ sd ~ ~ ~ sd ~"', hh:`"hh*8"` },
+    'Boom Bap':{ bd:'"bd ~ ~ ~ bd ~ bd ~"', sd:'"~ sd ~ ~ ~ sd ~ ~"', hh:`"hh*4"` },
+    'Lo-fi':   { bd:'"bd ~ ~ bd ~ ~ bd ~"', sd:'"~ ~ sd ~ ~ ~ sd ~"', hh:`"[hh ~]*4"` },
+    Techno:    { bd:'"bd ~ bd ~ bd ~ bd ~"', sd:'"~ ~ ~ ~ sd ~ ~ ~"', hh:`"hh*8"` },
+    House:     { bd:'"bd ~ bd ~ bd ~ bd ~"', sd:'"~ sd ~ sd ~ sd ~ sd"', hh:`"hh*8"` },
+    Cinematic: { bd:'"bd ~ ~ ~ ~ ~ ~ ~"', sd:'"~ ~ ~ ~ sd ~ ~ ~"', hh:`"hh*2"` },
+  };
+  const dp = drumPatterns[genre] || drumPatterns['Trap'];
+
+  // 에너지 → 하이햇 밀도
+  const hhFinal = em.energy==='high'
+    ? dp.hh.replace(/\*\d+/, n => `*${Math.min(parseInt(n.slice(1))*2,32)}`)
+    : em.tempo==='slow' ? dp.hh.replace(/\*\d+/, '*2') : dp.hh;
+
+  // 킥 패턴 (긴장 → 불규칙)
+  const bdFinal = em.tension
+    ? '"bd ~ bd bd ~ ~ bd ~"'
+    : dp.bd;
+
+  // bass: 긴장이면 빠르게
+  const bassMod = em.tension ? '.fast(2)' : em.tempo==='slow' ? '.slow(2)' : '';
+  const bassGain = em.energy==='high' ? '0.85' : '0.65';
+
+  // room/delay (공간감)
+  const roomVal = em.space==='wet' ? '0.92' : '0.4';
+  const delayVal = em.space==='wet' ? '.delay(0.35)' : '';
+
+  // cutoff (어둡거나 몽환 → 낮게)
+  const cutoff = em.scale==='minor' || em.tags.includes('dreamy') ? '600' : '1800';
+
+  // 악기 레이어 빌드
+  const layers = [];
+
+  if (instrs.includes('Piano')) {
+    layers.push(`  note(${sc.mel}).s("piano").room(${roomVal})${delayVal}.gain(0.55), // piano`);
+  }
+  if (instrs.includes('Violin') || instrs.includes('Cello')) {
+    layers.push(`  note(${sc.hi}).s("supersaw").cutoff(${cutoff}).room(0.9)${delayVal}.gain(0.4).slow(2), // strings`);
+  }
+  if (instrs.includes('Gayageum') || instrs.includes('Haegeum')) {
+    layers.push(`  note("<c4 d4 f4 g4 bb4>/2").s("zither").room(0.95).delay(0.4).gain(0.5), // korean strings`);
+  }
+  if (instrs.includes('Flute')) {
+    layers.push(`  note(${sc.hi}).s("flute").room(0.7).gain(0.4).slow(2), // flute`);
+  }
+  if (instrs.includes('Guitar')) {
+    layers.push(`  note(${sc.mel}).s("guitar").room(0.5).gain(0.45), // guitar`);
+  }
+  if (instrs.includes('Synth Pad')) {
+    layers.push(`  note(${sc.bass}).s("pad").cutoff(${cutoff}).room(0.95).gain(0.3).slow(4), // synth pad`);
+  }
+  if (instrs.includes('Trumpet')) {
+    layers.push(`  note(${sc.hi}).s("supermandolin").cutoff(3000).room(0.6).gain(0.4), // trumpet`);
+  }
+  if (instrs.includes('808')) {
+    layers.push(`  note("c1 ~ eb1 ~ f1 ~").s("sawtooth").cutoff(80).gain(0.9).slow(2), // 808`);
+  }
+  // 기본 멜로디 (아무 악기 없으면)
+  if (layers.length === 0) {
+    layers.push(`  note(${sc.mel}).s("pad").cutoff(${cutoff}).room(${roomVal})${delayVal}.gain(0.35), // synth`);
+  }
+
+  // 복잡도 레이어
+  const extraLayers = {
+    simple: '',
+    standard: `\n  // atmosphere\n  note(${sc.bass}).s("supersaw").cutoff(300).room(0.95).gain(0.2).slow(4),`,
+    rich: `\n  // atmosphere\n  note(${sc.bass}).s("supersaw").cutoff(300).room(0.95).gain(0.2).slow(4),
+  // perc\n  s("cp").every(4,x=>x.speed(0.7)).gain(0.45),
+  // counter melody\n  note(${sc.hi}).s("sine").gain(0.25).slow(3)${delayVal},`,
+    epic: `\n  // atmosphere\n  note(${sc.bass}).s("supersaw").cutoff(200).room(0.98).gain(0.25).slow(4),
+  // perc\n  s("cp ~ ~ cp ~ ~ cp ~").gain(0.5),
+  // counter\n  note(${sc.hi}).s("sine").gain(0.28).slow(3)${delayVal},
+  // rise\n  note(${sc.mel}).s("supersaw").cutoff(sine.range(200,2000)).room(0.9).gain(0.2),
+  // fx\n  s("hh").gain(sine.range(0,0.3)).fast(4),`
+  }[complexity] || '';
+
+  // 감정 태그 주석
+  const emotionComment = em.tags.length
+    ? `// 감정: ${em.tags.join(' + ')} | 스케일: ${em.scale} | 에너지: ${em.energy}\n`
+    : '';
+
+  return `${emotionComment}setcps(${cps})
+stack(
+  // kick
+  s(${bdFinal}).gain(0.9),
+  // snare
+  s(${dp.sd}).gain(0.75),
+  // hihat
+  s(${hhFinal}).gain(sine.range(0.15,0.5)),
+  // bass
+  note(${sc.bass}).s("sawtooth").cutoff(500).gain(${bassGain})${bassMod},
+${layers.join('\n')}${extraLayers}
+)`;
+}
+
+/* ════════════════════════════════════════
+   GENERATE MUSIC
+════════════════════════════════════════ */
+async function generateMusic() {
+  const prompt = document.getElementById('music-prompt').value.trim();
+  const bpm = document.getElementById('bpm-slider').value;
+  const complexity = state.complexity;
+  const instrList = state.instrs.length ? state.instrs.join(', ') : '기본 신스';
+
+  setMusicLoading(true);
+
+  let code = '';
+  try {
+    const sys = buildMusicSystemPrompt(complexity);
+    const user = `장르: ${state.genre} | 분위기: ${state.mood} | BPM: ${bpm} | 악기: ${instrList} | 복잡도: ${complexity}
+프롬프트: "${prompt || '자유롭게 생성'}"
+위 조건에 맞는 Strudel 코드를 생성하세요.`;
+    code = await callClaude(sys, user);
+    // clean up
+    code = code.replace(/```[\w]*/g,'').replace(/```/g,'').trim();
+  } catch(e) {
+    code = fallbackMusic(state.genre, state.mood, bpm, state.instrs, complexity, prompt);
+  }
+
+  state.code = code;
+  renderCode(code);
+  updateInfoCards(bpm, instrList);
+  setMusicLoading(false);
+}
+
+function renderCode(code) {
+  const box = document.getElementById('code-box');
+  // simple syntax highlight
+  const hl = code
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/(\/\/[^\n]*)/g,'<span class="tok-cmt">$1</span>')
+    .replace(/\b(setcps|stack|note|s|gain|room|delay|cutoff|shape|vowel|slow|fast|every|sometimes|sine|range|speed)\b(?=\()/g,'<span class="tok-fn">$1</span>')
+    .replace(/"([^"]*)"/g,'<span class="tok-str">"$1"</span>')
+    .replace(/\b(\d+\.?\d*)\b/g,'<span class="tok-num">$1</span>');
+
+  box.innerHTML = `<pre>${hl}</pre>`;
+  const lines = code.split('\n').length;
+  const lc = document.getElementById('line-count');
+  lc.textContent = `${lines} lines`; lc.style.display='inline';
+  document.getElementById('btn-copy').style.display='inline';
+  document.getElementById('info-grid').style.display='grid';
+  document.getElementById('embed-tip').style.display='block';
+}
+
+function updateInfoCards(bpm, instrList) {
+  document.getElementById('info-genre').textContent = state.genre;
+  document.getElementById('info-mood').textContent  = state.mood;
+  document.getElementById('info-bpm').textContent   = bpm;
+  document.getElementById('info-instrs').textContent = instrList;
+}
+
+function setMusicLoading(on) {
+  document.getElementById('btn-music-gen').disabled = on;
+  document.getElementById('gen-icon').style.display = on ? 'none' : 'inline';
+  document.getElementById('gen-text').textContent = on ? 'Generating...' : 'GENERATE STRUDEL CODE';
+  document.getElementById('gen-spinner').style.display = on ? 'block' : 'none';
+}
+
+/* ════════════════════════════════════════
+   RAP FLOW
+════════════════════════════════════════ */
+const RAP_SYS = `You are a professional rap flow analyst and hip-hop producer. Analyze rap lyrics and return ONLY a JSON object with this exact shape (no markdown, no extra text):
+{
+  "syllables": <number>,
+  "score": <1-100>,
+  "density": <float, syllables per beat>,
+  "difficulty": "<Easy|Medium|Hard|Insane>",
+  "visual": "<HTML string using <span class='beat-strong'> for heavy beats, beat-mid for medium, beat-weak for light, beat-bar for bar lines>",
+  "analysis": "<2~4 line technical breakdown: flow pattern, rhyme scheme, stress pattern, suggestion>"
+}`;
+
+async function generateRap() {
+  const lyrics = document.getElementById('rap-lyrics').value.trim();
+  if (!lyrics) { showToast('Enter your lyrics first!'); return; }
+  const bpm = document.getElementById('rap-bpm-slider').value;
+  setRapLoading(true);
+
+  let result;
+  try {
+    const raw = await callClaude(RAP_SYS,
+      `Style: ${state.flowStyle} | BPM: ${bpm} | Difficulty: ${state.flowDiff}\nLyrics: "${lyrics}"`);
+    const clean = raw.replace(/```[\w]*/g,'').replace(/```/g,'').trim();
+    result = JSON.parse(clean);
+  } catch(e) {
+    // fallback
+    const syl = Math.round(lyrics.replace(/\s+/g,' ').split('').filter(c=>/[가-힣a-z]/i.test(c)).length * 0.7);
+    result = {
+      syllables: syl, score: 72, density: (syl/8).toFixed(1),
+      difficulty: state.flowDiff.charAt(0).toUpperCase()+state.flowDiff.slice(1),
+      visual: lyrics.split(' ').map((w,i)=>
+        `<span class="${i%4===0?'beat-strong':i%2===0?'beat-mid':'beat-weak'}">${w}</span>${i%8===7?'<span class="beat-bar"></span>':' '}`
+      ).join(''),
+      analysis: `[${state.flowStyle}] BPM ${bpm} 기준 분석\n음절 밀도: ${(syl/8).toFixed(1)} 음절/박\n강세 패턴: 1·3박 강조\n전체적으로 안정적인 플로우입니다.`
+    };
+  }
+
+  document.getElementById('rap-stats').style.display='flex';
+  document.getElementById('stat-syllables').textContent = result.syllables;
+  document.getElementById('stat-score').textContent     = result.score;
+  document.getElementById('stat-density').textContent   = result.density;
+  document.getElementById('stat-diff').textContent      = result.difficulty;
+  document.getElementById('flow-visual').innerHTML      = result.visual;
+  const rapBox = document.getElementById('rap-analysis-box');
+  rapBox.style.display = 'block';
+  document.getElementById('rap-analysis-pre').textContent = result.analysis;
+  setRapLoading(false);
+}
+
+function setRapLoading(on) {
+  document.getElementById('btn-rap-gen').disabled = on;
+  document.getElementById('rap-gen-icon').style.display = on ? 'none' : 'inline';
+  document.getElementById('rap-gen-text').textContent = on ? 'Analyzing...' : 'ANALYZE FLOW';
+  document.getElementById('rap-gen-spinner').style.display = on ? 'block' : 'none';
+}
+
+/* ════════════════════════════════════════
+   UTILS
+════════════════════════════════════════ */
+function copyCode() {
+  if (!state.code) return;
+  navigator.clipboard.writeText(state.code).then(() => showToast('Copied! Paste into strudel.cc and hit play 🎵'));
+}
+
+function openStrudel() {
+  window.open('https://strudel.cc', '_blank');
+}
+
+function showToast(msg, dur=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+</script>
+
+<!-- THREE.JS HERO -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ══════════════════════════════════════
+   HERO — Three.js 3D scene
+══════════════════════════════════════ */
+(function(){
+  const canvas = document.getElementById('hero-canvas');
+  if (!canvas) return;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+  camera.position.set(0, 0, 14);
+
+  // Lights
+  const ambLight = new THREE.AmbientLight(0xffffff, 0.6);
+  scene.add(ambLight);
+  const dirLight = new THREE.DirectionalLight(0x2B5CE6, 1.2);
+  dirLight.position.set(5, 8, 5);
+  scene.add(dirLight);
+  const pinkLight = new THREE.PointLight(0xff6ec7, 0.8, 30);
+  pinkLight.position.set(-6, -4, 4);
+  scene.add(pinkLight);
+  const goldLight = new THREE.PointLight(0xffd966, 0.6, 20);
+  goldLight.position.set(6, 4, 2);
+  scene.add(goldLight);
+
+  // Materials
+  const mats = [
+    new THREE.MeshPhongMaterial({ color: 0x2B5CE6, shininess: 120, specular: 0x88aaff }),
+    new THREE.MeshPhongMaterial({ color: 0xff6ec7, shininess: 100, specular: 0xffaadd }),
+    new THREE.MeshPhongMaterial({ color: 0xffd966, shininess: 80,  specular: 0xffeeaa }),
+    new THREE.MeshPhongMaterial({ color: 0x0F9B6E, shininess: 100, specular: 0x88ffcc }),
+    new THREE.MeshPhongMaterial({ color: 0xe63946, shininess: 90,  specular: 0xff8888 }),
+    new THREE.MeshPhongMaterial({ color: 0x9B59B6, shininess: 110, specular: 0xcc88ff }),
+  ];
+
+  // Instrument-like 3D shapes
+  const objects = [];
+
+  function makePiano(mat) {
+    const g = new THREE.Group();
+    // body
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.4,0.5,1.2), mat);
+    g.add(body);
+    // keys
+    for (let i=0;i<7;i++){
+      const k = new THREE.Mesh(new THREE.BoxGeometry(0.27,0.12,0.9), new THREE.MeshPhongMaterial({color:0xffffff,shininess:60}));
+      k.position.set(-0.9+i*0.3, 0.31, 0.1);
+      g.add(k);
+    }
+    return g;
+  }
+
+  function makeViolin(mat) {
+    const g = new THREE.Group();
+    // body — two spheres + neck
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.5,16,12), mat);
+    top.position.y = 0.5; top.scale.set(1,1.2,0.5);
+    const bot = new THREE.Mesh(new THREE.SphereGeometry(0.65,16,12), mat);
+    bot.position.y = -0.5; bot.scale.set(1,1.3,0.5);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,1.2,8), mat);
+    neck.position.y = 1.6;
+    g.add(top,bot,neck);
+    return g;
+  }
+
+  function makeDrum(mat) {
+    const g = new THREE.Group();
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,0.6,32), mat);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(0.7,32), new THREE.MeshPhongMaterial({color:0xf0ede6,shininess:40}));
+    top.rotation.x = -Math.PI/2; top.position.y = 0.31;
+    g.add(cyl,top);
+    return g;
+  }
+
+  function makeNote(mat) {
+    const g = new THREE.Group();
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3,12,8), mat);
+    head.scale.set(1.2,0.9,0.6);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1.2,8), mat);
+    stem.position.set(0.28,0.7,0);
+    g.add(head,stem);
+    return g;
+  }
+
+  function makeWave(mat) {
+    const pts = [];
+    for(let i=0;i<=20;i++){
+      const x = (i/20)*4-2;
+      const y = Math.sin(i*0.8)*0.4;
+      pts.push(new THREE.Vector3(x,y,0));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const geo = new THREE.TubeGeometry(curve,30,0.06,8,false);
+    return new THREE.Mesh(geo,mat);
+  }
+
+  function makeGayageum(mat) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3,0.15,0.6), mat);
+    for(let i=0;i<12;i++){
+      const str = new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,2.8,4), new THREE.MeshPhongMaterial({color:0xffd966}));
+      str.rotation.z = Math.PI/2;
+      str.position.set(0,0.1,-0.25+i*0.045);
+      g.add(str);
+    }
+    g.add(body);
+    return g;
+  }
+
+  /* ── AMP (앰프) + 소리파장 ── */
+  function makeAmp(mat) {
+    const g = new THREE.Group();
+    // 앰프 바디
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.2,1.8,1.0),
+      new THREE.MeshPhongMaterial({color:0x1a1a2e, shininess:80, specular:0x4444ff}));
+    g.add(body);
+    // 스피커 그릴 (원형)
+    const speaker = new THREE.Mesh(new THREE.CircleGeometry(0.62,48),
+      new THREE.MeshPhongMaterial({color:0x2B5CE6, shininess:40}));
+    speaker.position.set(-0.3,0.15,0.51);
+    g.add(speaker);
+    // 스피커 콘 (중앙 돌출)
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.18,0.18,16),
+      new THREE.MeshPhongMaterial({color:0x88aaff, shininess:120}));
+    cone.rotation.x = -Math.PI/2; cone.position.set(-0.3,0.15,0.62);
+    g.add(cone);
+    // 노브들
+    for(let i=0;i<3;i++){
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.12,16),
+        new THREE.MeshPhongMaterial({color:0xffd966, shininess:100}));
+      knob.rotation.x = Math.PI/2;
+      knob.position.set(0.55+i*0.0, 0.4-i*0.35, 0.52);
+      g.add(knob);
+    }
+    // 상단 VU미터 바
+    for(let i=0;i<5;i++){
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.2+i*0.08,0.05),
+        new THREE.MeshPhongMaterial({
+          color: i<2 ? 0x0F9B6E : i<4 ? 0xffd966 : 0xe63946,
+          emissive: i<2 ? 0x0F9B6E : i<4 ? 0xffd966 : 0xe63946,
+          emissiveIntensity: 0.4
+        }));
+      bar.position.set(0.52, 0.55-i*0.07, 0.52);
+      g.add(bar);
+    }
+    return g;
+  }
+
+  /* ── 3D 소리파장 동심원 링 ── */
+  const ampGroup = new THREE.Group();
+  ampGroup.position.set(0, 0, 0);
+  scene.add(ampGroup);
+
+  // 앰프 본체 (화면 중앙에 고정)
+  const centerAmpMat = new THREE.MeshPhongMaterial({color:0x0d0d1a, shininess:120, specular:0x2B5CE6});
+  const centerAmp = makeAmp(centerAmpMat);
+  centerAmp.scale.setScalar(1.1);
+  ampGroup.add(centerAmp);
+
+  // 소리파장 동심원 — 3D 링 (TubeGeometry)
+  const waveRings = [];
+  const ringColors = [0x2B5CE6, 0x6ec6ff, 0xb392f0, 0xff6ec7, 0xffd966];
+  for(let i=0;i<5;i++){
+    const pts=[];
+    const r = 1.8 + i*1.1;
+    for(let j=0;j<=64;j++){
+      const a = (j/64)*Math.PI*2;
+      pts.push(new THREE.Vector3(Math.cos(a)*r, Math.sin(a)*r, 0));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts, true);
+    const geo = new THREE.TubeGeometry(curve, 64, 0.04-i*0.004, 8, true);
+    const mat2 = new THREE.MeshPhongMaterial({
+      color: ringColors[i],
+      emissive: ringColors[i],
+      emissiveIntensity: 0.3,
+      transparent: true,
+      opacity: 0.7 - i*0.1
+    });
+    const ring = new THREE.Mesh(geo, mat2);
+    ring.userData = { baseR: r, idx: i, phase: i*0.8 };
+    ampGroup.add(ring);
+    waveRings.push(ring);
+  }
+
+  // 앰프에서 나오는 방사형 선 (홀로그램 느낌)
+  const rayGeo = new THREE.BufferGeometry();
+  const rayCount = 24;
+  const rayVerts = new Float32Array(rayCount * 6);
+  for(let i=0;i<rayCount;i++){
+    const a = (i/rayCount)*Math.PI*2;
+    rayVerts[i*6]   = 0; rayVerts[i*6+1] = 0; rayVerts[i*6+2] = 0;
+    rayVerts[i*6+3] = Math.cos(a)*7; rayVerts[i*6+4] = Math.sin(a)*7; rayVerts[i*6+5] = 0;
+  }
+  rayGeo.setAttribute('position', new THREE.BufferAttribute(rayVerts,3));
+  const rayMat = new THREE.LineBasicMaterial({color:0x2B5CE6, transparent:true, opacity:0.08});
+  const rays = new THREE.LineSegments(rayGeo, rayMat);
+  ampGroup.add(rays);
+
+  /* ── VU 미터 바 애니메이션용 ── */
+  const vuBars = [];
+  for(let i=0;i<12;i++){
+    const h = 0.1+Math.random()*1.2;
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, h, 0.08),
+      new THREE.MeshPhongMaterial({
+        color: i<4?0x0F9B6E:i<8?0x2B5CE6:0xff6ec7,
+        emissive: i<4?0x0F9B6E:i<8?0x2B5CE6:0xff6ec7,
+        emissiveIntensity:0.5, transparent:true, opacity:0.85
+      })
+    );
+    bar.position.set(-0.9+i*0.16, -1.5, 0.6);
+    bar.userData = { baseH: h, phase: i*0.4 };
+    ampGroup.add(bar);
+    vuBars.push(bar);
+  }
+
+  // Spawn objects
+  const spawners = [makePiano, makeViolin, makeDrum, makeNote, makeWave, makeGayageum];
+  const floatData = [];
+
+  for(let i=0;i<18;i++){
+    const fn = spawners[i % spawners.length];
+    const mat = mats[i % mats.length].clone();
+    const obj = fn(mat);
+    const scale = 0.4 + Math.random()*0.5;
+    obj.scale.setScalar(scale);
+    obj.position.set(
+      (Math.random()-0.5)*22,
+      (Math.random()-0.5)*16,
+      (Math.random()-0.5)*8 - 2
+    );
+    obj.rotation.set(Math.random()*Math.PI*2, Math.random()*Math.PI*2, Math.random()*Math.PI*2);
+    scene.add(obj);
+    floatData.push({
+      obj,
+      speedX: (Math.random()-0.5)*0.003,
+      speedY: (Math.random()-0.5)*0.003,
+      rotX:   (Math.random()-0.5)*0.012,
+      rotY:   (Math.random()-0.5)*0.012,
+      rotZ:   (Math.random()-0.5)*0.008,
+      floatAmp: 0.3+Math.random()*0.5,
+      floatFreq: 0.4+Math.random()*0.6,
+      phase: Math.random()*Math.PI*2,
+      baseY: obj.position.y
+    });
+  }
+
+  // Particles
+  const partCount = 120;
+  const partGeo = new THREE.BufferGeometry();
+  const partPos = new Float32Array(partCount*3);
+  const partSpeeds = [];
+  for(let i=0;i<partCount;i++){
+    partPos[i*3]   = (Math.random()-0.5)*30;
+    partPos[i*3+1] = (Math.random()-0.5)*20;
+    partPos[i*3+2] = (Math.random()-0.5)*10;
+    partSpeeds.push({ x:(Math.random()-0.5)*0.02, y:(Math.random()-0.5)*0.02 });
+  }
+  partGeo.setAttribute('position', new THREE.BufferAttribute(partPos, 3));
+  const partMat = new THREE.PointsMaterial({ color:0x2B5CE6, size:0.08, transparent:true, opacity:0.4 });
+  const particles = new THREE.Points(partGeo, partMat);
+  scene.add(particles);
+
+  // Mouse parallax
+  let mouseX=0, mouseY=0;
+  window.addEventListener('mousemove', e=>{
+    mouseX = (e.clientX/window.innerWidth-0.5)*2;
+    mouseY = -(e.clientY/window.innerHeight-0.5)*2;
+  });
+
+  // Click burst
+  canvas.addEventListener('click', e=>{
+    floatData.forEach(d=>{
+      d.speedX += (Math.random()-0.5)*0.02;
+      d.speedY += (Math.random()-0.5)*0.02;
+    });
+  });
+
+  // Resize
+  window.addEventListener('resize', ()=>{
+    const w=canvas.clientWidth, h=canvas.clientHeight;
+    renderer.setSize(w,h,false);
+    camera.aspect=w/h; camera.updateProjectionMatrix();
+  });
+
+  // Animate
+  let t=0;
+  function animate(){
+    if(!document.getElementById('hero-section')) return;
+    requestAnimationFrame(animate);
+    t += 0.016;
+
+    // camera parallax
+    camera.position.x += (mouseX*2 - camera.position.x)*0.04;
+    camera.position.y += (mouseY*1.5 - camera.position.y)*0.04;
+    camera.lookAt(0,0,0);
+
+    // float objects
+    floatData.forEach(d=>{
+      d.obj.position.x += d.speedX;
+      d.obj.position.y = d.baseY + Math.sin(t*d.floatFreq+d.phase)*d.floatAmp;
+      d.obj.rotation.x += d.rotX;
+      d.obj.rotation.y += d.rotY;
+      d.obj.rotation.z += d.rotZ;
+      d.speedX *= 0.995;
+      // wrap
+      if(d.obj.position.x > 14) d.obj.position.x = -14;
+      if(d.obj.position.x < -14) d.obj.position.x = 14;
+    });
+
+    // particles drift
+    const pos = particles.geometry.attributes.position.array;
+    for(let i=0;i<partCount;i++){
+      pos[i*3]   += partSpeeds[i].x;
+      pos[i*3+1] += partSpeeds[i].y;
+      if(Math.abs(pos[i*3])>15) partSpeeds[i].x*=-1;
+      if(Math.abs(pos[i*3+1])>12) partSpeeds[i].y*=-1;
+    }
+    particles.geometry.attributes.position.needsUpdate=true;
+
+    // AMP 천천히 회전 (y축)
+    ampGroup.rotation.y = Math.sin(t*0.25)*0.35;
+    ampGroup.position.y = Math.sin(t*0.4)*0.3;
+
+    // 소리파장 동심원 — 펄스 + 스케일 파장
+    waveRings.forEach((ring,i)=>{
+      const pulse = 1 + Math.sin(t*2.5 - i*0.7 + ring.userData.phase)*0.18;
+      ring.scale.set(pulse, pulse, 1);
+      ring.material.emissiveIntensity = 0.2 + Math.sin(t*3 - i*0.9)*0.3;
+      ring.material.opacity = 0.5 + Math.sin(t*2 - i*0.6)*0.25;
+      ring.rotation.z += 0.002 * (i%2===0?1:-1);
+    });
+
+    // VU 미터 바 춤추기
+    vuBars.forEach((bar,i)=>{
+      const h = 0.1 + Math.abs(Math.sin(t*3.5+bar.userData.phase))*1.4;
+      bar.scale.y = h;
+      bar.position.y = -1.5 + (h*0.12)/2;
+    });
+
+    // 방사선 opacity pulse
+    rays.material.opacity = 0.04 + Math.sin(t*2)*0.06;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  /* ── WAVE CANVAS ── */
+  const wc = document.getElementById('wave-canvas');
+  const wx = wc.getContext('2d');
+  let wt=0;
+  function drawWave(){
+    if(!document.getElementById('hero-section')) return;
+    requestAnimationFrame(drawWave);
+    wt+=0.03;
+    wc.width=wc.offsetWidth; wc.height=wc.offsetHeight;
+    const W=wc.width, H=wc.height;
+    wx.clearRect(0,0,W,H);
+
+    const waves=[
+      {amp:28,freq:0.012,speed:1.2,color:'rgba(43,92,230,0.18)',offset:0},
+      {amp:20,freq:0.018,speed:0.9,color:'rgba(43,92,230,0.12)',offset:1.2},
+      {amp:35,freq:0.008,speed:0.6,color:'rgba(43,92,230,0.08)',offset:2.5},
+    ];
+
+    waves.forEach(w=>{
+      wx.beginPath();
+      wx.moveTo(0,H);
+      for(let x=0;x<=W;x+=2){
+        const y = H/2 + Math.sin(x*w.freq + wt*w.speed + w.offset)*w.amp
+                       + Math.sin(x*w.freq*1.7 + wt*w.speed*1.3)*w.amp*0.4;
+        x===0 ? wx.moveTo(x,y) : wx.lineTo(x,y);
+      }
+      wx.lineTo(W,H); wx.lineTo(0,H); wx.closePath();
+      wx.fillStyle=w.color; wx.fill();
+    });
+  }
+  drawWave();
+})();
+
+/* ══════════════════════════════════════
+   ENTER STUDIO
+══════════════════════════════════════ */
+function enterStudio(){
+  const hero = document.getElementById('hero-section');
+  const studio = document.getElementById('studio-main');
+  hero.style.transition='opacity .5s';
+  hero.style.opacity='0';
+  setTimeout(()=>{
+    hero.style.display='none';
+    studio.style.display='flex';
+  }, 500);
+}
+</script>
+
+<!-- JSON-LD -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"WebApplication",
+  "name":"MYOWNBEAT",
+  "description":"AI-powered music code generator and rap flow analyzer",
+  "url":"https://musicplatform-dsa.pages.dev",
+  "applicationCategory":"MusicApplication",
+  "operatingSystem":"Web",
+  "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}
+}
+</script>
+</body>
+</html>
